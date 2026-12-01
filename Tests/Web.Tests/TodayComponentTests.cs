@@ -115,6 +115,22 @@ public sealed class TodayComponentTests : WorkspaceComponentTest
         Assert.That(Navigation.Uri, Does.EndWith("/tasks"));
     }
 
+    [TestCase(0, "0m")]
+    [TestCase(59, "59m")]
+    [TestCase(60, "1h")]
+    [TestCase(75, "1h 15m")]
+    [TestCase(120, "2h")]
+    public void FocusStatsCard_TodayMinutes_FormatsDuration(int minutes, string expected)
+    {
+        if (minutes > 0)
+        {
+            AddSession(minutes);
+        }
+
+        var cut = Render<FocusStatsCard>();
+        Assert.That(Content(cut.Find(".focus-total strong")), Is.EqualTo(expected));
+    }
+
     [Test]
     public async Task FocusStatsCardUpdatesWhenWorkspaceChanges()
     {
