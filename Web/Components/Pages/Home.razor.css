@@ -7,6 +7,8 @@
 .left-column,
 .right-column {
     display: grid;
+    min-width: 0;
+    grid-template-columns: minmax(0, 1fr);
     align-content: start;
     gap: 17px
 }
@@ -25,14 +27,14 @@
 
 @media(max-width:780px) {
     .right-column {
-            grid-template-columns: 1fr 1fr;
+            grid-template-columns: repeat(2, minmax(0, 1fr));
             align-items: start
         }
 }
 
 @media(max-width:560px) {
     .right-column {
-            grid-template-columns: 1fr
+            grid-template-columns: minmax(0, 1fr)
         }
 }
 
