@@ -7,12 +7,14 @@ public partial class FocusStatsCard
         get
         {
             var minutes = Stats.TodayMinutes;
+
             if (minutes < 60)
             {
                 return $"{minutes}m";
             }
 
             var remainder = minutes % 60;
+
             return remainder == 0 ? $"{minutes / 60}h" : $"{minutes / 60}h {remainder}m";
         }
     }
@@ -22,6 +24,4 @@ public partial class FocusStatsCard
         base.OnInitialized();
         Observe(Stats);
     }
-
-
 }
