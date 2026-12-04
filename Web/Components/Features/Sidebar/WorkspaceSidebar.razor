@@ -14,9 +14,9 @@
             <a class="side-link @(View == item.Key ? "active" : "")" href="@(item.Key == "today" ? "" : item.Key)" aria-label="@item.Label" aria-current="@(View == item.Key ? "page" : null)">
                 <span class="nav-icon" aria-hidden="true">@((MarkupString)item.Icon)</span>
                 <span>@item.Label</span>
-                @if (item.Key == "today" && Stats.PlannedTasks.Any())
+                @if (item.Key == "today" && Stats.OpenPlannedTasks.Any())
                 {
-                    <span class="nav-count">@Stats.PlannedTasks.Count()</span>
+                    <span class="nav-count">@Stats.OpenPlannedTasks.Count()</span>
                 }
             </a>
         }

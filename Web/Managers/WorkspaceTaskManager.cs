@@ -34,6 +34,7 @@ public sealed class WorkspaceTaskManager(WorkspaceStore store, WorkspaceStatisti
     public async Task ToggleComplete(TaskRecord task)
     {
         task.IsComplete = !task.IsComplete;
+        task.CompletedAt = task.IsComplete ? DateTimeOffset.UtcNow : null;
 
         if (task.IsComplete)
         {
@@ -148,6 +149,7 @@ public sealed class WorkspaceTaskManager(WorkspaceStore store, WorkspaceStatisti
             DueDate = task.DueDate,
             Priority = task.Priority,
             IsComplete = task.IsComplete,
+            CompletedAt = task.CompletedAt,
             PlannedToday = task.PlannedToday,
             FocusMinutesToday = task.FocusMinutesToday,
             CreatedAt = task.CreatedAt

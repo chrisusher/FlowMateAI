@@ -10,6 +10,7 @@ public sealed class TaskRecord
     public DateOnly? DueDate { get; set; }
     public TaskPriority Priority { get; set; } = TaskPriority.Medium;
     public bool IsComplete { get; set; }
+    public DateTimeOffset? CompletedAt { get; set; }
     public bool PlannedToday { get; set; }
     public int FocusMinutesToday { get; set; }
     public DateTimeOffset CreatedAt { get; set; } = DateTimeOffset.UtcNow;

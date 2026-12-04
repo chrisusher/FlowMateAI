@@ -76,6 +76,7 @@ public sealed class WorkspaceService(IWorkspaceRepository repository, IActivityA
 
         request.Workspace.Plan = plan;
         PreserveSessionLabels(current, request.Workspace);
+        PreserveCompletionTimes(current, request.Workspace);
 
         try
         {
@@ -94,6 +95,19 @@ public sealed class WorkspaceService(IWorkspaceRepository repository, IActivityA
         catch (WorkspaceSaveConflictException)
         {
             return new(null, WorkspaceSaveErrorCode.RevisionConflict, "This workspace changed on another device. Reload it and try again.");
+        }
+    }
+
+    private static void PreserveCompletionTimes(WorkspaceSnapshot current, WorkspaceSnapshot requested)
+    {
+        var previousTasks = current.Tasks.ToDictionary(task => task.Id, StringComparer.Ordinal);
+
+        foreach (var task in requested.Tasks)
+        {
+            previousTasks.TryGetValue(task.Id, out var previous);
+            task.CompletedAt = !task.IsComplete ? null : previous?.IsComplete == true
+                ? previous.CompletedAt
+                : task.CompletedAt ?? DateTimeOffset.UtcNow;
         }
     }
 

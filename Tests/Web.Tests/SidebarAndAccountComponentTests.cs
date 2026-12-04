@@ -79,6 +79,10 @@ public sealed class SidebarAndAccountComponentTests : WorkspaceComponentTest
         Assert.That(cut.Find(".assistant-link").GetAttribute("href"), Is.EqualTo("settings#integrations"));
         Assert.That(cut.Find(".assistant-link").GetAttribute("aria-label"), Is.EqualTo("Connect your AI assistant"));
         Assert.That(Content(cut.Find(".nav-count")), Is.EqualTo("1"));
+        PlannedTask.IsComplete = true;
+        await cut.InvokeAsync(Store.SaveAsync);
+        cut.WaitForState(() => cut.FindAll(".nav-count").Count == 0);
+        PlannedTask.IsComplete = false;
         PlannedTask.PlannedToday = false;
         await cut.InvokeAsync(Store.SaveAsync);
         cut.WaitForState(() => cut.FindAll(".nav-count").Count == 0);
