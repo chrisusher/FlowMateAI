@@ -414,8 +414,8 @@ public sealed class WorkspaceRegressionTests : WorkspaceComponentTest
         Assert.That(Store.SyncState, Is.EqualTo(WorkspaceSyncState.Conflict));
         Assert.That(Store.SyncMessage, Does.Contain("local draft is safe"));
         await cut.InvokeAsync(Store.UseServerVersionAsync);
-        cut.WaitForState(() => cut.FindAll(".focus-total strong").Any(element => Content(element) == "60m"));
-        Assert.That(Content(cut.Find(".focus-total strong")), Is.EqualTo("60m"));
+        cut.WaitForState(() => cut.FindAll(".focus-total strong").Any(element => Content(element) == "1h"));
+        Assert.That(Content(cut.Find(".focus-total strong")), Is.EqualTo("1h"));
         Assert.That(Store.Data.DisplayName, Is.EqualTo("Latest workspace"));
     }
 
