@@ -84,6 +84,11 @@ public sealed class WorkspaceStatistics(WorkspaceStore store) : WorkspaceManager
 
     public IEnumerable<TaskRecord> DoneTasks => PlannedTasks.Where(t => t.IsComplete);
 
+    public IEnumerable<TaskRecord> OpenPlannedTasks => PlannedTasks.Where(t => !t.IsComplete);
+
+    public IEnumerable<TaskRecord> CompletedTodayTasks => Store.Data.Tasks.Where(t => t.IsComplete &&
+        t.CompletedAt is { } completedAt && DateData.LocalDate(completedAt, Store.Data.TimeZone) == TodayDate);
+
     public int TodayMinutes => FocusSessionRecord.TotalMinutes(Store.Data.Sessions
         .Where(s => DateData.LocalDate(s.StartedAt, Store.Data.TimeZone) == TodayDate));
 

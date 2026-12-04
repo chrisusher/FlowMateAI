@@ -304,6 +304,45 @@ public sealed class WorkspaceServiceTests
         Assert.That(session.Intervals.Single().StartedAt, Is.EqualTo(start));
     }
 
+    [Test]
+    public async Task SaveAsync_CompletionTransitions_PersistsAndPreservesCompletionTime()
+    {
+        var repository = new InMemoryWorkspaceRepository();
+        repository.Seed("user", new WorkspaceSnapshot
+        {
+            Tasks = [new TaskRecord
+            {
+                Id = "task"
+            }, new TaskRecord
+            {
+                Id = "legacy",
+                IsComplete = true
+            }]
+        }, "revision-1");
+        var service = CreateService(repository);
+        var request = repository.Read("user");
+        request.Tasks[0].IsComplete = true;
+        await service.SaveAsync("user", new(request, "revision-1"));
+        var saved = repository.Read("user");
+        var completedAt = saved.Tasks[0].CompletedAt;
+        Assert.That(completedAt, Is.Not.Null);
+        Assert.That(saved.Tasks[1].CompletedAt, Is.Null);
+
+        saved.Tasks[0].Title = "Edited";
+        saved.Tasks[0].CompletedAt = null;
+        await service.SaveAsync("user", new(saved, "revision-2"));
+        saved = repository.Read("user");
+        Assert.That(saved.Tasks[0].CompletedAt, Is.EqualTo(completedAt));
+
+        saved.Tasks[0].IsComplete = false;
+        await service.SaveAsync("user", new(saved, "revision-3"));
+        saved = repository.Read("user");
+        Assert.That(saved.Tasks[0].CompletedAt, Is.Null);
+        saved.Tasks[0].IsComplete = true;
+        await service.SaveAsync("user", new(saved, "revision-4"));
+        Assert.That(repository.Read("user").Tasks[0].CompletedAt, Is.GreaterThanOrEqualTo(completedAt!.Value));
+    }
+
     private static WorkspaceService CreateService(IWorkspaceRepository repository) =>
         new(repository, new EmptyActivityArchiveRepository(), new StubBillingRepository());
 

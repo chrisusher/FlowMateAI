@@ -138,10 +138,57 @@ public sealed class TodayComponentTests : WorkspaceComponentTest
         Assert.That(Content(cut.Find(".focus-total strong")), Does.Contain("0m"));
         AddSession(30);
         PlannedTask.IsComplete = true;
+        PlannedTask.CompletedAt = DateTimeOffset.UtcNow;
         await cut.InvokeAsync(Store.SaveAsync);
         cut.WaitForState(() => cut.FindAll(".focus-total strong").Any(element => Content(element).Contains("30m")));
         Assert.That(Content(cut.Find(".focus-total strong")), Does.Contain("30m"));
         Assert.That(cut.FindAll(".mini-stat-row strong").Select(Content), Is.EqualTo(new[] { "1.0", "1", "1 days 🔥" }));
+    }
+
+    [Test]
+    public void CompletedTodayTasks_LocalMidnightAndMissingTimestamp_CountsOnlyCurrentDay()
+    {
+        Store.Data.TimeZone = "Pacific/Auckland";
+        var zone = TimeZoneInfo.FindSystemTimeZoneById(Store.Data.TimeZone);
+        var localToday = TimeZoneInfo.ConvertTime(DateTimeOffset.UtcNow, zone).Date;
+        var midnight = new DateTimeOffset(TimeZoneInfo.ConvertTimeToUtc(localToday, zone), TimeSpan.Zero);
+        Store.Data.Tasks.Clear();
+        Store.Data.Tasks.AddRange([
+            new TaskRecord
+            {
+                IsComplete = true,
+                CompletedAt = midnight.AddTicks(-1)
+            },
+            new TaskRecord
+            {
+                IsComplete = true,
+                CompletedAt = midnight
+            },
+            new TaskRecord
+            {
+                IsComplete = true
+            },
+            new TaskRecord
+            {
+                IsComplete = false,
+                CompletedAt = midnight
+            }
+        ]);
+
+        Assert.That(Stats.CompletedTodayTasks.Count(), Is.EqualTo(1));
+    }
+
+    [Test]
+    public async Task ToggleComplete_ReopenedAndCompletedAgain_RecordsNewTime()
+    {
+        PlannedTask.IsComplete = true;
+        PlannedTask.CompletedAt = DateTimeOffset.UtcNow.AddDays(-1);
+        await Tasks.ToggleComplete(PlannedTask);
+        Assert.That(PlannedTask.CompletedAt, Is.Null);
+        await Tasks.ToggleComplete(PlannedTask);
+        Assert.That(PlannedTask.CompletedAt, Is.GreaterThan(DateTimeOffset.UtcNow.AddMinutes(-1)));
+        Tasks.OpenTaskEditor(PlannedTask);
+        Assert.That(Tasks.Draft.CompletedAt, Is.EqualTo(PlannedTask.CompletedAt));
     }
 
     [Test]

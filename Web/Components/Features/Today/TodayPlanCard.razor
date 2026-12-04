@@ -15,11 +15,11 @@
         </button>
     </div>
     <div class="task-list">
-        @if (!Stats.PlannedTasks.Any(task => !task.IsComplete))
+        @if (!Stats.OpenPlannedTasks.Any())
         {
             <div class="empty-state">No open tasks planned for today. Add a task to get started.</div>
         }
-        @foreach (var task in Stats.PlannedTasks.Where(task => !task.IsComplete))
+        @foreach (var task in Stats.OpenPlannedTasks)
         {
             <div class="task-row @(task.IsComplete ? "completed" : "")">
                 <button class="check-circle @(task.IsComplete ? "checked" : "")" @onclick="() => Tasks.ToggleComplete(task)">@(task.IsComplete ? "\u2713" : "")</button>
