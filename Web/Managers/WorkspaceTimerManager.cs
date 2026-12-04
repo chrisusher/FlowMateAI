@@ -290,7 +290,7 @@ public sealed class WorkspaceTimerManager(WorkspaceStore store, WorkspaceStatist
         await Store.SaveTimerReclaimAsync();
     }
 
-    private void RecordTimerIntervals(DateTimeOffset activeEnd)
+    private void RecordTimerIntervals(DateTimeOffset activeEnd, bool wholeMinutesOnly = false)
     {
         var t = Store.Data.Timer;
         var intervals = t.CompletedIntervals.ToList();
@@ -298,6 +298,29 @@ public sealed class WorkspaceTimerManager(WorkspaceStore store, WorkspaceStatist
         if (t.StartedAt is { } start && activeEnd > start)
         {
             intervals.Add(new() { StartedAt = start, EndedAt = activeEnd });
+        }
+
+        if (wholeMinutesOnly)
+        {
+            var seconds = Math.Min(t.DurationSeconds, intervals.Sum(interval => Math.Max(0, (interval.EndedAt - interval.StartedAt).TotalSeconds)));
+            var remaining = Math.Floor(seconds / 60) * 60;
+            var trimmed = new List<FocusIntervalRecord>();
+
+            foreach (var interval in intervals.OrderBy(interval => interval.StartedAt))
+            {
+                var length = Math.Min(remaining, Math.Max(0, (interval.EndedAt - interval.StartedAt).TotalSeconds));
+
+                if (length > 0)
+                {
+                    trimmed.Add(new FocusIntervalRecord
+                    {
+                        StartedAt = interval.StartedAt,
+                        EndedAt = interval.StartedAt.AddSeconds(length)
+                    });
+                    remaining -= length;
+                }
+            }
+            intervals = trimmed;
         }
 
         Store.RecordFocusIntervals(intervals, t.TaskId, t.ProjectId, t.DurationSeconds, t.EnsureFocusSessionId());
@@ -335,6 +358,52 @@ public sealed class WorkspaceTimerManager(WorkspaceStore store, WorkspaceStatist
     }
 
     public Task StartFocus() => ExecuteAsync(StartFocusCore, requiresOwnership: false);
+
+    /// <summary>Starts a fresh focus session for a task, finishing any different session first.</summary>
+    public async Task<bool> StartTodayTaskAsync(string taskId)
+    {
+        await _gate.WaitAsync();
+
+        try
+        {
+            var task = Store.Task(taskId);
+            var timer = Store.Data.Timer;
+
+            if (task is null || task.IsComplete || !task.PlannedToday ||
+                Store.Project(task.ProjectId) is not { IsArchived: false } ||
+                (timer.Phase != TimerPhase.Idle && !CanControlTimer))
+            {
+                return false;
+            }
+
+            if (timer.Phase is TimerPhase.Focus or TimerPhase.Paused)
+            {
+                if (timer.TaskId == task.Id)
+                {
+                    if (timer.Phase == TimerPhase.Paused)
+                    {
+                        await ResumeTimerCore();
+                    }
+
+                    return true;
+                }
+
+                RecordTimerIntervals(Store.UtcNow, wholeMinutesOnly: true);
+            }
+
+            ResetTimer();
+            timer.TaskId = task.Id;
+            timer.ProjectId = task.ProjectId;
+            StartFocusInternal();
+            await Store.SaveAsync();
+
+            return true;
+        }
+        finally
+        {
+            _gate.Release();
+        }
+    }
 
     public async Task<bool> StartFocusForTaskAsync(string taskId)
     {

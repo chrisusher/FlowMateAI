@@ -1,6 +1,7 @@
 @inherits WorkspaceComponentBase
 @inject WorkspaceStatistics Stats
 @inject WorkspaceTaskManager Tasks
+@inject WorkspaceTimerManager Timer
 
 <article class="panel plan-panel">
     <div class="panel-heading">
@@ -25,6 +26,7 @@
                 <button class="task-title" @onclick="() => Tasks.SelectTask(task)">@task.Title</button>
                 <span class="priority priority-@task.Priority.ToString().ToLowerInvariant()">@task.Priority</span>
                 <span class="task-minutes">&#9679; @Stats.TaskTodayMinutes(task.Id)<span>m</span></span>
+                <button class="start-task" disabled="@(Store.Data.Timer.Phase != TimerPhase.Idle && !Timer.CanControlTimer)" aria-label="Start focus on @task.Title" @onclick="() => Timer.StartTodayTaskAsync(task.Id)">Start</button>
                 <button class="row-menu" title="Remove from today's plan" @onclick="() => Tasks.TogglePlan(task)">&#8942;</button>
             </div>
         }
