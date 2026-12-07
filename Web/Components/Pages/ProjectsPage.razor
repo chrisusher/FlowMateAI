@@ -44,7 +44,7 @@
                 <li @key="project.Id">
                     <span class="project-color-dot" style="background:@project.Color"></span>
                     <a class="archived-project-name" href="@($"projects/{Uri.EscapeDataString(project.Id)}")">@project.Name</a>
-                    <span class="archived-project-history">@Store.Data.Tasks.Count(task => task.ProjectId == project.Id) tasks · @Stats.ProjectMinutes(project.Id) min focused</span>
+                    <span class="archived-project-history">@Store.Data.Tasks.Count(task => task.ProjectId == project.Id) tasks · @ProjectFocusDisplay.Hours(Stats.ProjectMinutes(project.Id)) h focused</span>
                     <button type="button" class="text-button" disabled="@Projects.Saving" @onclick="() => Projects.RestoreProjectAsync(project)">Restore</button>
                 </li>
             }
