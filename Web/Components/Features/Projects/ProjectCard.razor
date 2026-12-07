@@ -22,7 +22,7 @@
         <small>@ProjectTasks.Count(t => t.IsComplete)/@ProjectTasks.Count</small>
     </div>
     <div class="project-card-foot">
-        <span>&#9679; @Stats.ProjectMinutes(Project.Id) min focused</span>
+        <span>&#9679; @ProjectFocusDisplay.Hours(Stats.ProjectMinutes(Project.Id)) h focused</span>
         <span class="project-color-dot" style="background:@Project.Color"></span>
     </div>
     <button type="button" class="project-add-task" aria-label="Add task to @Project.Name" @onclick="() => Tasks.AddTaskForProject(Project.Id)">+ Add task</button>

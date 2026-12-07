@@ -356,7 +356,26 @@ public sealed class TaskAndProjectComponentTests : WorkspaceComponentTest
         Assert.That(cut.Find("p").TextContent, Does.Contain("1 active tasks"));
         Assert.That(Content(cut.Find(".project-progress small")), Is.EqualTo("1/2"));
         Assert.That(cut.Find(".project-progress i").GetAttribute("style"), Does.Contain("50%"));
-        Assert.That(Content(cut.Find(".project-card-foot")), Does.Contain("25 min focused"));
+        Assert.That(Content(cut.Find(".project-card-foot")), Does.Contain("0.42 h focused"));
+    }
+
+    [TestCase(0, "0")]
+    [TestCase(25, "0.42")]
+    [TestCase(60, "1")]
+    [TestCase(90, "1.5")]
+    public void ProjectsPage_ProjectFocusTime_DisplaysHoursForActiveAndArchivedProjects(int minutes, string expected)
+    {
+        if (minutes > 0)
+        {
+            AddSession(minutes);
+        }
+
+        var cut = Render<ProjectsPage>();
+        Assert.That(cut.Find(".project-card-foot").TextContent, Does.Contain($"{expected} h focused"));
+
+        Project.IsArchived = true;
+        cut.Render();
+        Assert.That(cut.Find(".archived-project-history").TextContent, Does.Contain($"{expected} h focused"));
     }
 
     [Test]
@@ -592,7 +611,7 @@ public sealed class TaskAndProjectComponentTests : WorkspaceComponentTest
         Assert.That(Project.IsArchived, Is.True);
         Assert.That(Store.Data.Tasks.Count(task => task.ProjectId == Project.Id), Is.EqualTo(2));
         Assert.That(Store.Data.Sessions.Single().ProjectId, Is.EqualTo(Project.Id));
-        Assert.That(cut.Find(".archived-projects").TextContent, Does.Contain("20 min focused"));
+        Assert.That(cut.Find(".archived-projects").TextContent, Does.Contain("0.33 h focused"));
 
         await cut.InvokeAsync(() => Projects.RestoreProjectAsync(Project));
         Assert.That(Project.IsArchived, Is.False);
