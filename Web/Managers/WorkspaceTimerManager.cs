@@ -369,7 +369,7 @@ public sealed class WorkspaceTimerManager(WorkspaceStore store, WorkspaceStatist
             var task = Store.Task(taskId);
             var timer = Store.Data.Timer;
 
-            if (task is null || task.IsComplete || !task.PlannedToday ||
+            if (task is null || task.IsComplete || (!task.PlannedToday && !(task.DueDate < statistics.TodayDate)) ||
                 Store.Project(task.ProjectId) is not { IsArchived: false } ||
                 (timer.Phase != TimerPhase.Idle && !CanControlTimer))
             {

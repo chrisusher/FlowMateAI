@@ -104,7 +104,35 @@ public sealed class TodayComponentTests : WorkspaceComponentTest
         Assert.That(PlannedTask.IsComplete, Is.True);
         Assert.That(cut.FindAll(".task-row"), Is.Empty);
         Assert.That(cut.Find(".empty-state").TextContent, Does.Contain("No open tasks"));
-        Assert.That(cut.Find(".panel-heading p").TextContent, Does.Contain("1 completed"));
+        Assert.That(cut.Find(".panel-heading p").TextContent, Does.Contain("0 tasks"));
+    }
+
+    [Test]
+    public void TodayPlanCard_OverdueAndPlannedTasks_ShowsDistinctCountsAndSections()
+    {
+        PlannedTask.DueDate = Stats.TodayDate.AddDays(-1);
+        Store.Data.Tasks.Add(new TaskRecord
+        {
+            Title = "Unplanned overdue",
+            ProjectId = PlannedTask.ProjectId,
+            DueDate = Stats.TodayDate.AddDays(-1)
+        });
+        Store.Data.Tasks.Add(new TaskRecord
+        {
+            Title = "Future planned",
+            ProjectId = PlannedTask.ProjectId,
+            PlannedToday = true,
+            DueDate = Stats.TodayDate.AddDays(1)
+        });
+
+        var cut = Render<TodayPlanCard>();
+
+        Assert.That(cut.Find("h3").TextContent, Is.EqualTo("Today's plan (2)"));
+        Assert.That(cut.Find(".panel-heading p").TextContent, Does.Contain("3 tasks"));
+        Assert.That(cut.FindAll(".task-row"), Has.Count.EqualTo(3));
+        Assert.That(cut.FindAll(".plan-section-heading").Select(Content), Is.EqualTo(new[] { "Today", "Overdue" }));
+        cut.FindAll(".row-menu").Last().Click();
+        Assert.That(Store.Data.Tasks.Single(t => t.Title == "Unplanned overdue").PlannedToday, Is.True);
     }
 
     [Test]
