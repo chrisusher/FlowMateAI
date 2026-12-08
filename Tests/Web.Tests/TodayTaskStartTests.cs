@@ -97,6 +97,17 @@ public sealed class TodayTaskStartTests : WorkspaceComponentTest
         Assert.That(Render<TodayPlanCard>().FindAll(".start-task"), Is.Empty);
     }
 
+    [TestCase(-1, true)]
+    [TestCase(0, false)]
+    [TestCase(1, false)]
+    public async Task StartTodayTaskAsync_UnplannedTaskWithDueDate_StartsOnlyWhenOverdue(int daysFromToday, bool expected)
+    {
+        PlannedTask.PlannedToday = false;
+        PlannedTask.DueDate = Stats.TodayDate.AddDays(daysFromToday);
+
+        Assert.That(await Timer.StartTodayTaskAsync(PlannedTask.Id), Is.EqualTo(expected));
+    }
+
     [Test]
     public void TodayPlanCard_StartAction_StartsTask()
     {
