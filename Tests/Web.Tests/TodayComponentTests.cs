@@ -131,8 +131,23 @@ public sealed class TodayComponentTests : WorkspaceComponentTest
         Assert.That(cut.Find(".panel-heading p").TextContent, Does.Contain("3 tasks"));
         Assert.That(cut.FindAll(".task-row"), Has.Count.EqualTo(3));
         Assert.That(cut.FindAll(".plan-section-heading").Select(Content), Is.EqualTo(new[] { "Today", "Overdue" }));
+        Assert.That(cut.FindAll(".task-row")[0].TextContent, Does.Contain(PlannedTask.Title));
         cut.FindAll(".row-menu").Last().Click();
         Assert.That(Store.Data.Tasks.Single(t => t.Title == "Unplanned overdue").PlannedToday, Is.True);
+        Assert.That(cut.FindAll(".plan-section-heading").Select(Content), Is.EqualTo(new[] { "Today" }));
+        Assert.That(cut.FindAll(".task-row"), Has.Count.EqualTo(3));
+    }
+
+    [Test]
+    public void TodayPlanCard_OnlyPlannedOverdueTask_ShowsTodaySection()
+    {
+        PlannedTask.DueDate = Stats.TodayDate.AddDays(-1);
+
+        var cut = Render<TodayPlanCard>();
+
+        Assert.That(cut.FindAll(".plan-section-heading").Select(Content), Is.EqualTo(new[] { "Today" }));
+        Assert.That(cut.Find(".task-row").TextContent, Does.Contain(PlannedTask.Title));
+        Assert.That(cut.Find(".panel-heading p").TextContent, Does.Contain("1 tasks"));
     }
 
     [Test]

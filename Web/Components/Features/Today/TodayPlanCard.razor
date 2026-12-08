@@ -21,7 +21,7 @@
         }
         @foreach (var section in new[] { false, true })
         {
-            var sectionTasks = section ? Stats.OverdueTasks : Stats.OpenPlannedTasks.Where(task => !(task.DueDate < Stats.TodayDate));
+            var sectionTasks = section ? Stats.OverdueTasks.Where(task => !task.PlannedToday) : Stats.OpenPlannedTasks;
             @if (sectionTasks.Any())
             {
                 <h4 class="plan-section-heading">@(section ? "Overdue" : "Today")</h4>
