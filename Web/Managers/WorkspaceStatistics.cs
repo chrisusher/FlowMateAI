@@ -86,6 +86,9 @@ public sealed class WorkspaceStatistics(WorkspaceStore store) : WorkspaceManager
 
     public IEnumerable<TaskRecord> OpenPlannedTasks => PlannedTasks.Where(t => !t.IsComplete);
 
+    public IEnumerable<TaskRecord> OverdueTasks => Store.Data.Tasks.Where(t => !t.IsComplete &&
+        t.DueDate < TodayDate && Store.Project(t.ProjectId) is { IsArchived: false });
+
     public IEnumerable<TaskRecord> CompletedTodayTasks => Store.Data.Tasks.Where(t => t.IsComplete &&
         t.CompletedAt is { } completedAt && DateData.LocalDate(completedAt, Store.Data.TimeZone) == TodayDate);
 
