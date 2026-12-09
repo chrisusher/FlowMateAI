@@ -1,132 +1,10 @@
-using System.CommandLine;
-using System.Globalization;
-using Microsoft.Extensions.DependencyInjection;
 using Services.Repositories;
 using Services.Workspaces;
 using Shared.Contracts;
 using Shared.Enums;
 using Shared.Models;
 
-namespace CLI.Commands;
-
-internal static class WorkspaceCommands
-{
-    public static Command Tasks()
-    {
-        var command = new Command("tasks", "List tasks in a user's workspace.");
-        var user = new Argument<string>("user_id");
-        var project = new Argument<string?>("project_id") { Arity = ArgumentArity.ZeroOrOne };
-        var active = new Option<bool>("--active");
-        command.Arguments.Add(user);
-        command.Arguments.Add(project);
-        command.Options.Add(active);
-        command.SetAction(async (parse, ct) => await RunAsync(async (workspace, _, token) =>
-        {
-            var data = await workspace.LoadAsync(parse.GetValue(user)!, token);
-
-            foreach (var task in WorkspaceOperations.FilterTasks(data.Workspace, parse.GetValue(project), parse.GetValue(active)))
-            {
-                Console.WriteLine($"{task.Id}\t{task.ProjectId}\t{(task.IsComplete ? "complete" : "active")}\t{task.Title}");
-            }
-        }, ct));
-
-        return command;
-    }
-
-    public static Command Logs()
-    {
-        var command = new Command("logs", "List focus sessions on a local date.");
-        var user = new Argument<string>("user_id");
-        var task = new Argument<string?>("task_id") { Arity = ArgumentArity.ZeroOrOne };
-        var date = new Option<string>("--date") { Required = true };
-        command.Arguments.Add(user);
-        command.Arguments.Add(task);
-        command.Options.Add(date);
-        command.SetAction(async (parse, ct) => await RunAsync(async (workspace, _, token) =>
-        {
-            var data = await workspace.LoadAsync(parse.GetValue(user)!, token);
-            var zone = WorkspaceOperations.Zone(data.Workspace.TimeZone);
-            var day = ParseDate(parse.GetValue(date));
-
-            foreach (var session in WorkspaceOperations.FilterLogs(data.Workspace, parse.GetValue(task), day, zone))
-            {
-                Console.WriteLine($"{session.Id}\t{session.TaskId}\t{session.ProjectId}\t{TimeZoneInfo.ConvertTime(session.StartedAt, zone):yyyy-MM-dd HH:mm zzz}\t{TimeZoneInfo.ConvertTime(session.EndedAt, zone):yyyy-MM-dd HH:mm zzz}\t{session.FocusMinutes} min");
-            }
-        }, ct));
-        command.Subcommands.Add(Add());
-
-        return command;
-    }
-
-    private static Command Add()
-    {
-        var command = new Command("add", "Add pomodoro sessions.");
-        var user = new Argument<string>("user_id");
-        var task = new Argument<string>("task_id");
-        var date = new Option<string>("--date") { Required = true };
-        var start = new Option<string>("--start") { Required = true };
-        var count = new Option<int>("--pomodoros") { Required = true };
-        command.Arguments.Add(user);
-        command.Arguments.Add(task);
-        command.Options.Add(date);
-        command.Options.Add(start);
-        command.Options.Add(count);
-        command.SetAction(async (parse, ct) => await RunAsync(async (workspace, _, token) =>
-        {
-            if (!TimeOnly.TryParseExact(parse.GetValue(start), "HH:mm", CultureInfo.InvariantCulture, DateTimeStyles.None, out var time))
-            {
-                throw new ArgumentException("--start must use HH:mm.");
-            }
-            var added = await workspace.AddAsync(parse.GetValue(user)!, parse.GetValue(task)!, ParseDate(parse.GetValue(date)), time, parse.GetValue(count), token);
-            Console.WriteLine($"Added {added} session record(s).");
-        }, ct));
-
-        return command;
-    }
-
-    private static DateOnly ParseDate(string? value) => DateOnly.TryParseExact(value, "yyyy-MM-dd", CultureInfo.InvariantCulture, DateTimeStyles.None, out var date)
-        ? date : throw new ArgumentException("--date must use YYYY-MM-DD.");
-
-    private static async Task<int> RunAsync(Func<WorkspaceOperations, IServiceProvider, CancellationToken, Task> action, CancellationToken cancellationToken)
-    {
-        try
-        {
-            using var host = Program.CreateHost();
-            await host.StartAsync(cancellationToken);
-            using var linked = Program.LinkCancellation(host, cancellationToken);
-            await using var scope = host.Services.CreateAsyncScope();
-            var services = scope.ServiceProvider;
-            var operations = new WorkspaceOperations(services.GetRequiredService<IWorkspaceRepository>(), services.GetRequiredService<IWorkspaceService>());
-            await action(operations, services, linked.Token);
-
-            return 0;
-        }
-        catch (OperationCanceledException)
-        {
-            Console.Error.WriteLine("Operation cancelled.");
-
-            return 2;
-        }
-        catch (ArgumentException exception)
-        {
-            Console.Error.WriteLine(exception.Message);
-
-            return 1;
-        }
-        catch (InvalidOperationException exception)
-        {
-            Console.Error.WriteLine(exception.Message);
-
-            return 1;
-        }
-        catch (Exception exception)
-        {
-            Console.Error.WriteLine($"Workspace operation failed: {CliError.SafeError(exception)}");
-
-            return 1;
-        }
-    }
-}
+namespace CLI.Commands.Workspace;
 
 internal sealed class WorkspaceOperations(IWorkspaceRepository repository, IWorkspaceService service)
 {
@@ -158,8 +36,11 @@ internal sealed class WorkspaceOperations(IWorkspaceRepository repository, IWork
         {
             var response = await LoadAsync(userId, cancellationToken);
             var workspace = response.Workspace;
+
             var task = workspace.Tasks.FirstOrDefault(t => t.Id == taskId) ?? throw new ArgumentException($"Task '{taskId}' was not found in this workspace.");
+
             var project = workspace.Projects.FirstOrDefault(p => p.Id == task.ProjectId) ?? throw new ArgumentException($"Project '{task.ProjectId}' was not found in this workspace.");
+
             var sessions = Generate(date, time, count, Zone(workspace.TimeZone), task, project);
 
             foreach (var session in sessions)
@@ -210,7 +91,7 @@ internal sealed class WorkspaceOperations(IWorkspaceRepository repository, IWork
         var cursor = new DateTimeOffset(TimeZoneInfo.ConvertTimeToUtc(local, zone), TimeSpan.Zero);
         var records = new List<FocusSessionRecord>();
 
-        for (var i = 0; i < count; i++)
+        for (var sessionIndex = 0; sessionIndex < count; sessionIndex++)
         {
             var finish = cursor.AddMinutes(25);
 
@@ -222,9 +103,11 @@ internal sealed class WorkspaceOperations(IWorkspaceRepository repository, IWork
                 {
                     midnight = midnight.AddMinutes(1);
                 }
+                
                 var boundary = new DateTimeOffset(TimeZoneInfo.ConvertTimeToUtc(midnight, zone), TimeSpan.Zero);
                 var end = boundary > cursor && boundary < finish ? boundary : finish;
                 var seconds = (end - cursor).TotalSeconds;
+
                 records.Add(new FocusSessionRecord
                 {
                     StartedAt = cursor,
@@ -245,7 +128,7 @@ internal sealed class WorkspaceOperations(IWorkspaceRepository repository, IWork
                 });
                 cursor = end;
             }
-            cursor = finish.AddMinutes((i + 1) % 4 == 0 ? 15 : 5);
+            cursor = finish.AddMinutes((sessionIndex + 1) % 4 == 0 ? 15 : 5);
         }
 
         return records;

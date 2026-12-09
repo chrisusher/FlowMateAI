@@ -1,22 +1,23 @@
-using CLI.Commands;
+using CLI.Commands.Workspace;
 using Services.Database;
 using Services.Repositories;
 using Services.Workspaces;
 using Shared.Contracts;
 using Shared.Enums;
 using Shared.Models;
+using SystemTasks = System.Threading.Tasks;
 
-namespace Cli.Tests;
+namespace Services.Tests;
 
 public class CliWorkspaceOperationsTests
 {
-    private static readonly TaskRecord Task = new()
+    private static readonly TaskRecord _task = new()
     {
         Id = "task",
         ProjectId = "project",
         Title = "Task"
     };
-    private static readonly ProjectRecord Project = new()
+    private static readonly ProjectRecord _project = new()
     {
         Id = "project",
         Name = "Project"
@@ -27,7 +28,7 @@ public class CliWorkspaceOperationsTests
     {
         var workspace = new WorkspaceSnapshot
         {
-            Tasks = [Task, new TaskRecord
+            Tasks = [_task, new TaskRecord
             {
                 Id = "done",
                 ProjectId = "project",
@@ -67,7 +68,7 @@ public class CliWorkspaceOperationsTests
     [Test]
     public void Generate_FivePomodoros_IncludesShortAndLongBreaks()
     {
-        var records = WorkspaceOperations.Generate(new DateOnly(2026, 1, 1), new TimeOnly(9, 0), 5, TimeZoneInfo.Utc, Task, Project);
+        var records = WorkspaceOperations.Generate(new DateOnly(2026, 1, 1), new TimeOnly(9, 0), 5, TimeZoneInfo.Utc, _task, _project);
         Assert.That(records.Select(r => r.StartedAt.Hour * 60 + r.StartedAt.Minute), Is.EqualTo(new[] { 540, 570, 600, 630, 670 }));
         Assert.That(FocusSessionRecord.TotalSessions(records), Is.EqualTo(5));
         Assert.That(records.All(r => r.Intervals.Count == 1 && r.TaskName == "Task" && r.ProjectName == "Project"), Is.True);
@@ -76,7 +77,7 @@ public class CliWorkspaceOperationsTests
     [Test]
     public void Generate_AcrossMidnight_SplitsWithoutLosingFocus()
     {
-        var records = WorkspaceOperations.Generate(new DateOnly(2026, 1, 1), new TimeOnly(23, 50), 1, TimeZoneInfo.Utc, Task, Project);
+        var records = WorkspaceOperations.Generate(new DateOnly(2026, 1, 1), new TimeOnly(23, 50), 1, TimeZoneInfo.Utc, _task, _project);
         Assert.That(records.Select(r => r.FocusMinutes), Is.EqualTo(new[] { 10, 15 }));
         Assert.That(FocusSessionRecord.TotalSessions(records), Is.EqualTo(1));
         Assert.That(records[0].EndedAt, Is.EqualTo(records[1].StartedAt));
@@ -86,7 +87,7 @@ public class CliWorkspaceOperationsTests
     [TestCase(2026, 10, 25, 1, 30)]
     public void Generate_InvalidOrAmbiguousStart_Throws(int year, int month, int day, int hour, int minute)
     {
-        Assert.Throws<ArgumentException>(() => WorkspaceOperations.Generate(new DateOnly(year, month, day), new TimeOnly(hour, minute), 1, TimeZoneInfo.FindSystemTimeZoneById("Europe/London"), Task, Project));
+        Assert.Throws<ArgumentException>(() => WorkspaceOperations.Generate(new DateOnly(year, month, day), new TimeOnly(hour, minute), 1, TimeZoneInfo.FindSystemTimeZoneById("Europe/London"), _task, _project));
     }
 
     [Test]
@@ -111,18 +112,25 @@ public class CliWorkspaceOperationsTests
 
     private sealed class FakeWorkspace : IWorkspaceRepository, IWorkspaceService
     {
-        public int Saves { get; private set; }
-        public bool ConflictOnFirstSave { get; set; }
-        private bool overlap;
-        public Task<WorkspaceDocument?> GetAsync(string ownerId, CancellationToken cancellationToken = default) => System.Threading.Tasks.Task.FromResult<WorkspaceDocument?>(new WorkspaceDocument());
+        public int Saves
+        {
+            get; private set;
+        }
+        public bool ConflictOnFirstSave
+        {
+            get; set;
+        }
+        private bool _overlap;
+
+        public Task<WorkspaceDocument?> GetAsync(string ownerId, CancellationToken cancellationToken = default) => SystemTasks.Task.FromResult<WorkspaceDocument?>(new WorkspaceDocument());
         Task<WorkspaceResponse> IWorkspaceService.GetAsync(string ownerId, CancellationToken cancellationToken)
         {
             var workspace = new WorkspaceSnapshot
             {
                 TimeZone = "UTC",
-                Tasks = [Task],
-                Projects = [Project],
-                Sessions = overlap ? [new FocusSessionRecord
+                Tasks = [_task],
+                Projects = [_project],
+                Sessions = _overlap ? [new FocusSessionRecord
                 {
                     Id = "existing",
                     StartedAt = new DateTimeOffset(2026, 1, 1, 9, 10, 0, TimeSpan.Zero),
@@ -130,7 +138,7 @@ public class CliWorkspaceOperationsTests
                 }] : []
             };
 
-            return System.Threading.Tasks.Task.FromResult(new WorkspaceResponse(workspace, "revision"));
+            return Task.FromResult(new WorkspaceResponse(workspace, "revision"));
         }
         public Task<WorkspaceSaveResult> SaveAsync(string ownerId, WorkspaceSaveRequest request, CancellationToken cancellationToken = default)
         {
@@ -138,12 +146,12 @@ public class CliWorkspaceOperationsTests
 
             if (ConflictOnFirstSave)
             {
-                overlap = true;
+                _overlap = true;
 
-                return System.Threading.Tasks.Task.FromResult(new WorkspaceSaveResult(null, WorkspaceSaveErrorCode.RevisionConflict, "conflict"));
+                return Task.FromResult(new WorkspaceSaveResult(null, WorkspaceSaveErrorCode.RevisionConflict, "conflict"));
             }
 
-            return System.Threading.Tasks.Task.FromResult(new WorkspaceSaveResult(new WorkspaceResponse(request.Workspace, "next"), null, null));
+            return Task.FromResult(new WorkspaceSaveResult(new WorkspaceResponse(request.Workspace, "next"), null, null));
         }
         public Task<WorkspaceDocument?> SaveAsync(string ownerId, WorkspaceSnapshot workspace, string? expectedRevision, CancellationToken cancellationToken = default) => throw new NotSupportedException();
     }

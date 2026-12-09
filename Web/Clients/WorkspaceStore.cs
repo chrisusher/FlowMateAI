@@ -1,6 +1,9 @@
+using System.Diagnostics.CodeAnalysis;
+using System.Globalization;
 using System.Net.Http.Headers;
 using ChrisUsher.Core.Shared;
 using Microsoft.JSInterop;
+using SystemTasks = System.Threading.Tasks;
 
 namespace Web.Clients;
 
@@ -1064,7 +1067,7 @@ public sealed class WorkspaceStore(IJSRuntime js, HttpClient http, Auth0Client a
                     segmentEnd = finish;
                 }
                 var seconds = (segmentEnd - cursor).TotalSeconds;
-                var sessionDay = TimeZoneInfo.ConvertTime(cursor, zone).ToString("yyyyMMdd", System.Globalization.CultureInfo.InvariantCulture);
+                var sessionDay = TimeZoneInfo.ConvertTime(cursor, zone).ToString("yyyyMMdd", CultureInfo.InvariantCulture);
                 var sessionId = focusSessionId is null ? Guid.NewGuid().ToString("N") : $"{focusSessionId}-{sessionDay}";
 
                 if (sessionRecords.TryGetValue(sessionId, out var session))
@@ -1154,7 +1157,7 @@ public sealed class WorkspaceStore(IJSRuntime js, HttpClient http, Auth0Client a
         var sessionsRequest = items.ListSessionsAsync();
         var conversationsRequest = items.ListConversationsAsync();
         var timerRequest = items.GetTimerAsync();
-        await System.Threading.Tasks.Task.WhenAll(projectsRequest, tasksRequest, sessionsRequest, conversationsRequest, timerRequest);
+        await SystemTasks.Task.WhenAll(projectsRequest, tasksRequest, sessionsRequest, conversationsRequest, timerRequest);
         var projects = await projectsRequest;
         var tasks = await tasksRequest;
         var sessions = await sessionsRequest;
@@ -1196,7 +1199,7 @@ public sealed class WorkspaceStore(IJSRuntime js, HttpClient http, Auth0Client a
 
     // GET returns an empty revision when this account has not saved a workspace yet.
     // Missing revisions and whitespace are still invalid; PUT must return a saved revision.
-    private static bool IsLoadableWorkspace([System.Diagnostics.CodeAnalysis.NotNullWhen(true)] WorkspaceResponse? response) =>
+    private static bool IsLoadableWorkspace([NotNullWhen(true)] WorkspaceResponse? response) =>
         response?.Workspace is not null && (response.Revision == "" || !string.IsNullOrWhiteSpace(response.Revision));
 
     private void CalibrateClock(HttpResponseMessage response, DateTimeOffset? receivedAt = null)

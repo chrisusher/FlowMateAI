@@ -2,6 +2,7 @@ using System.CommandLine;
 using CLI.Commands.Database;
 using CLI.Commands.Migrations;
 using CLI.Commands.User;
+using CLI.Commands.Workspace;
 using Shared.Exceptions;
 
 namespace CLI.Commands;
@@ -14,8 +15,8 @@ internal static class CliCommandLine
         root.Subcommands.Add(DatabaseCommand.Create());
         root.Subcommands.Add(MigrationsCommand.Create());
         root.Subcommands.Add(UserCommand.Create());
-        root.Subcommands.Add(WorkspaceCommands.Tasks());
-        root.Subcommands.Add(WorkspaceCommands.Logs());
+        root.Subcommands.Add(TasksCommand.Create());
+        root.Subcommands.Add(LogsCommand.Create());
 
         return root;
     }
