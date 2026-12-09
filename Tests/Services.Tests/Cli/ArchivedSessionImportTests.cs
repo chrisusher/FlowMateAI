@@ -13,13 +13,25 @@ public sealed class ArchivedSessionImportTests
     {
         var archived = new List<FocusSessionRecord>
         {
-            new() { Id = "existing" },
-            new() { Id = "missing" }
+            new()
+            {
+                Id = "existing"
+            },
+            new()
+            {
+                Id = "missing"
+            }
         };
         var existing = new List<FocusSessionRecord>
         {
-            new() { Id = "existing" },
-            new() { Id = "newer" }
+            new()
+            {
+                Id = "existing"
+            },
+            new()
+            {
+                Id = "newer"
+            }
         };
 
         var result = ArchivedSessionImport.Missing(archived, existing);
@@ -34,7 +46,11 @@ public sealed class ArchivedSessionImportTests
         var date = new DateOnly(2026, 12, 1);
         var candidates = new List<FocusSessionRecord>
         {
-            new() { Id = "session", FocusMinutes = 25 }
+            new()
+            {
+                Id = "session",
+                FocusMinutes = 25
+            }
         };
         var token = ArchivedSessionImport.Fingerprint("endpoint", "database", "user", date, date, "revision", candidates);
         var differentRevision = ArchivedSessionImport.Fingerprint("endpoint", "database", "user", date, date, "other", candidates);
