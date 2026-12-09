@@ -14,6 +14,8 @@ internal static class CliCommandLine
         root.Subcommands.Add(DatabaseCommand.Create());
         root.Subcommands.Add(MigrationsCommand.Create());
         root.Subcommands.Add(UserCommand.Create());
+        root.Subcommands.Add(WorkspaceCommands.Tasks());
+        root.Subcommands.Add(WorkspaceCommands.Logs());
 
         return root;
     }

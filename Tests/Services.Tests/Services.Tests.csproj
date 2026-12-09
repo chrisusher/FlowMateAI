@@ -15,5 +15,6 @@
     <PackageReference Include="Microsoft.EntityFrameworkCore.InMemory" Version="11.0.0" />
     <PackageReference Include="Testcontainers.CosmosDb" Version="4.16.0" />
     <ProjectReference Include="../../Services/Services.csproj" />
+    <ProjectReference Include="../../CLI/CLI.csproj" />
   </ItemGroup>
 </Project>
