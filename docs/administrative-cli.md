@@ -88,3 +88,29 @@ dotnet run --project CLI -- migrations project-cutovers --user-id "auth0|abc123"
 The command refuses to overwrite different destination records or an existing backup, preserves the source workspace, and checks its ETag again before switching authority. The backup contains the full workspace and account identifier; store it privately and retain it separately. Partial copies can be retried with a new backup only if the source and destination still match. After applying, verify project order, names, archives, tasks, timer behaviour, reports and MCP access before resuming writers.
 
 For rollback, stop writers again and preserve the **current** workspace and project containers before any restore. The retained pre-cutover backup predates subsequent edits and must not be blindly written over them. Restore into an isolated database from the independent Cosmos backup, compare and reconcile all newer project and workspace changes, then use a separately reviewed recovery procedure before directing traffic to the restored data. Do not resume old clients against a cut-over account.
+
+## Command-line naming convention
+
+Commands, subcommands, long options and positional argument placeholders use lowercase words separated by hyphens, such as `project-cutovers`, `--user-id` and `project-id`. Long options use two leading hyphens. Positional placeholders describe values in help output; they are supplied by position, so renaming a placeholder does not change how a command is invoked. Names owned by external protocols, configuration and environment variables retain their existing spelling.
+
+## Import archived sessions
+
+`migrations import-archived-sessions` reads the configured `ConnectionStrings:Storage` archive and selects sessions by their UTC start date. It requires the exact user ID, Cosmos endpoint and database to prevent accidental cross-environment writes. It only considers archived IDs missing from the workspace, prints each candidate and warns about missing task or project links and time overlaps. Archive files are created before a workspace save succeeds and are not overwritten, so review candidates carefully: an archived record is not proof that it was successfully saved or that it contains its latest edits.
+
+```sh
+dotnet run --project CLI -- migrations import-archived-sessions --user-id 'auth0|abc123' --from 2026-12-01 --to 2026-12-08 --endpoint 'https://example.documents.azure.com:443/' --database flowmate-Test
+```
+
+The command is read-only unless `--apply` is supplied. To apply a reviewed preview, stop every writer for the account, rerun the command with `--apply --writers-stopped --preview-token <token> --backup <new-file>`, and keep writers stopped until verification is complete. Add `--accept-overlaps` only after reviewing the reported overlaps. The token binds the target, date range, workspace revision and candidate contents; a change requires a fresh preview. The backup file is created exclusively and restricted to the current user on Unix. It contains the pre-import workspace and affected typed projection records; retain it privately. Writes across Cosmos containers are not transactional: if an error occurs, keep writers stopped, retain the backup and compare the workspace and projections before a separately reviewed recovery or retry. Do not overwrite newer data blindly with the backup.
+
+## Tasks and time logs
+
+These trusted-operator commands use the configured backend credentials and the selected user's workspace. Quote user IDs containing shell metacharacters. Logs are selected by workspace local date without report history limits.
+
+```sh
+dotnet run --project CLI -- tasks 'auth0|abc123' [project-id] [--active]
+dotnet run --project CLI -- logs 'auth0|abc123' [task-id] --date 2026-12-01
+dotnet run --project CLI -- logs add 'auth0|abc123' task-id --date 2026-12-01 --start 09:00 --pomodoros 3
+```
+
+`--active` excludes completed tasks. Adding logs creates 25-minute focus periods separated by five-minute breaks, with a 15-minute break after every fourth period. Sessions crossing local midnight are split into daily records. The command rejects invalid or ambiguous local start times and any overlap with existing workspace sessions. It reloads and rechecks after a revision conflict, and fails after three unsuccessful attempts. Pomodoro counts are limited to 1,000 per invocation.

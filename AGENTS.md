@@ -9,11 +9,21 @@
 - Put opening and closing braces on their own lines.
 - Put each property in an object initialiser on its own line, including nested initialisers.
 - Follow `.editorconfig`; check object initialisers manually when the formatter leaves them on one line.
+- Use a `using` alias when a namespace is needed to disambiguate types, rather than repeating the full namespace at each reference.
+
+## Variable naming
+
+- Use descriptive variable names that convey their purpose, including loop counters; use `sessionIndex` rather than `i`.
 
 ## Dependency injection
 
 - Inject application dependencies, such as services, repositories and collaborators, through constructors rather than constructing them with `new` inside application classes.
 - Register dependencies with appropriate lifetimes in the dependency injection container. Constructing data objects, value objects and exceptions directly is appropriate; composition roots and tests may construct dependencies explicitly.
+
+## CLI commands
+
+- Define each CLI command and subcommand in its own `.cs` file, grouping related commands in folders under `CLI/Commands`.
+- Put shared command logic in separate shared abstractions.
 
 ## Azure Functions
 

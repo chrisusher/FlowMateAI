@@ -1,5 +1,6 @@
 using CLI.Commands;
 using CLI.Commands.User;
+using CLI.Commands.Migrations;
 using DotNetEnv;
 using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;
@@ -56,6 +57,7 @@ public static class Program
         builder.AddServiceDefaults();
         builder.Services.AddServices(builder.Configuration);
         builder.Services.AddHttpClient<Auth0ManagementClient>();
+        builder.Services.AddScoped<ArchivedSessionImport>();
 
         return builder.Build();
     }
