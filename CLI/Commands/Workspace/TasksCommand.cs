@@ -7,8 +7,8 @@ internal static class TasksCommand
     public static Command Create()
     {
         var command = new Command("tasks", "List tasks in a user's workspace.");
-        var user = new Argument<string>("user_id");
-        var project = new Argument<string?>("project_id")
+        var user = new Argument<string>("user-id");
+        var project = new Argument<string?>("project-id")
         {
             Arity = ArgumentArity.ZeroOrOne
         };

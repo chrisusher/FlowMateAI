@@ -127,6 +127,7 @@ public static class Services
         services.
         AddScoped<IWorkspaceReportRepository, WorkspaceReportRepository>();
         services.AddScoped<WorkspaceCollectionSynchronizer>();
+        services.AddScoped<WorkspaceRecoveryBackupRepository>();
         services.AddScoped<IWorkspaceRepository, WorkspaceRepository>();
         services.AddScoped<IWorkspaceItemsRepository, WorkspaceItemsRepository>();
         services.AddScoped<IProjectWriteRepository, ProjectWriteRepository>();

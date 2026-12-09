@@ -8,8 +8,8 @@ internal static class AddLogsCommand
     public static Command Create()
     {
         var command = new Command("add", "Add pomodoro sessions.");
-        var user = new Argument<string>("user_id");
-        var task = new Argument<string>("task_id");
+        var user = new Argument<string>("user-id");
+        var task = new Argument<string>("task-id");
         var date = new Option<string>("--date")
         {
             Required = true
