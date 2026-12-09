@@ -1,23 +1,37 @@
 {
-  "version": 1,
   "skills": {
     "auth0": {
-      "source": "auth0/agent-skills",
-      "sourceType": "github",
+      "computedHash": "",
       "skillPath": "plugins/auth0/skills/auth0/SKILL.md",
-      "computedHash": "6fe56485930dd79425f5c938f1964cc38bc989ef062144355fac6a7e14691d2f"
+      "source": "auth0/agent-skills",
+      "sourceType": "github"
     },
     "blazor-expert": {
-      "source": "markpitt/claude-skills",
-      "sourceType": "github",
+      "computedHash": "",
       "skillPath": "skills/blazor-expert/SKILL.md",
-      "computedHash": "00d1b81b5cd6eaa9f8694167cec3f0ac1b6026ff01f18103dbfaa486503f331c"
+      "source": "markpitt/claude-skills",
+      "sourceType": "github"
     },
     "csharp-developer": {
-      "source": "jeffallan/claude-skills",
-      "sourceType": "github",
+      "computedHash": "",
       "skillPath": "skills/csharp-developer/SKILL.md",
-      "computedHash": "460ced665faa242042a7e9875eb938ea68059523ec73fea4a09226d1143e5000"
+      "source": "jeffallan/claude-skills",
+      "sourceType": "github"
+    },
+    "retro": {
+      "commit": "1fffdf0c54d934d4cde43044cdf7477ec5284dfd",
+      "computedHash": "b8a9784599cae6ee8fcb214ae02ed857a1b36503ea1bc82bbe9fd8c149a87aaf",
+      "skillPath": "skills/engineering/retro/SKILL.md",
+      "source": "mattpocock/skills",
+      "sourceType": "github"
+    },
+    "writing-for-agents": {
+      "commit": "1fffdf0c54d934d4cde43044cdf7477ec5284dfd",
+      "computedHash": "e79a2476b2417b228922453478d9505a6b9af19f3a412e560728ce62ed3555ca",
+      "skillPath": "skills/productivity/writing-for-agents/SKILL.md",
+      "source": "mattpocock/skills",
+      "sourceType": "github"
     }
-  }
+  },
+  "version": 2
 }

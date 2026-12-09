@@ -15,6 +15,11 @@
 - Inject application dependencies, such as services, repositories and collaborators, through constructors rather than constructing them with `new` inside application classes.
 - Register dependencies with appropriate lifetimes in the dependency injection container. Constructing data objects, value objects and exceptions directly is appropriate; composition roots and tests may construct dependencies explicitly.
 
+## CLI commands
+
+- Define each CLI command and subcommand in its own `.cs` file, grouping related commands in folders under `CLI/Commands`.
+- Put shared command logic in separate shared abstractions.
+
 ## Azure Functions
 
 - Define each HTTP-triggered function in its own `.cs` file when creating Azure Functions.
