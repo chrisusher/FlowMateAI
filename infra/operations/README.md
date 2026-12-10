@@ -1,0 +1,9 @@
+# Request outcome telemetry
+
+`request-success-transform.bicep` prepares a workspace transformation for the API and MCP Function Apps. It changes `Success` to `false` for their ingested `AppRequests` records with HTTP result codes from 400 to 599, preserving every other field and outcome. The transformation does not create duplicate request records. Existing records are not changed, and this does not establish how live metrics or host invocation status will be reported.
+
+This is a separate, unlinked template. Creating its rule alone does not activate the transformation. Before any deployment, check the target workspace's existing default data collection rule and table configuration; a workspace supports only one workspace transformation rule. Merge with any existing rule and preserve its other flows rather than replacing them. Microsoft documents the table setup, rule creation and workspace link in its [workspace transformation tutorial](https://learn.microsoft.com/en-us/azure/azure-monitor/logs/tutorial-workspace-transformations-api). An Azure change requires explicit approval.
+
+The template expects the workspace and rule in the same resource group and a location matching the workspace. `applicationPrefix` is the common Function App name without `-api` or `-mcp`. Validate these names and the target workspace before use. The transformation applies to records with those role names, including any non-HTTP records with numeric 400–599 result codes; review that scope before deploying.
+
+After an approved deployment and activation, use naturally occurring telemetry to compare `ResultCode` and `Success`, including representative 4xx, 5xx and 2xx responses from both apps. Verify host-generated errors where available and check that unrelated roles and existing failure values remain unchanged. Activation can take time. Missing telemetry, records without a numeric HTTP result code, and errors that never reach this workspace remain verification gaps.
