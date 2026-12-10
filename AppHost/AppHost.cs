@@ -117,6 +117,7 @@ var keyVault = builder.AddAzureKeyVault("flowmate-secrets");
 
 var apiSecretReferences = new Dictionary<string, string>(StringComparer.Ordinal)
 {
+    ["Foundry__ApiKey"] = AddVaultSecret("foundry-api-key", LocalSecret("Foundry:ApiKey", "Foundry__ApiKey", "FOUNDRY_API_KEY")),
     ["Stripe__SecretKey"] = AddVaultSecret("stripe-secret-key", LocalSecret("STRIPE_SECRET_KEY", "Stripe:SecretKey")),
     ["Stripe__WebhookSecret"] = AddVaultSecret("stripe-webhook-secret", LocalSecret("STRIPE_WEBHOOK_SECRET", "Stripe:WebhookSecret")),
     ["Stripe__MonthlyPriceId"] = AddVaultSecret("stripe-monthly-price-id", LocalSecret("STRIPE_MONTHLY_PRICE_ID", "Stripe:MonthlyPriceId")),
@@ -147,18 +148,34 @@ var dashboardOtlpEndpoint = builder.Configuration["ASPIRE_DASHBOARD_OTLP_ENDPOIN
 var otlpProtocol = string.IsNullOrWhiteSpace(builder.Configuration["OTEL_EXPORTER_OTLP_PROTOCOL"]) ? "grpc" : builder.Configuration["OTEL_EXPORTER_OTLP_PROTOCOL"];
 
 // Foundry
+var foundryCapacity = builder.Configuration.GetValue<int?>("Foundry:Capacity") ?? 1;
+
+if (foundryCapacity < 1)
+{
+    throw new InvalidOperationException("Foundry:Capacity must be at least 1.");
+}
+
 var foundry = builder.AddFoundry("flowmate-ai");
 var foundryProject = foundry.AddProject("flowmate-ai-project");
-var luna = foundry.AddDeployment("gpt56-luna", FoundryModel.OpenAI.Gpt56Luna);
+var luna = foundry.AddDeployment("gpt56-luna", FoundryModel.OpenAI.Gpt56Luna)
+    .WithProperties(deployment =>
+    {
+        deployment.DeploymentName = "coach";
+        deployment.SkuCapacity = foundryCapacity;
+    });
 
 var api = builder.AddAzureFunctionsProject("API", "../API/API.csproj")
     .WaitFor(storage)
     .WaitFor(blobs)
     .WaitFor(database)
+    .WaitFor(foundry)
+    .WaitFor(foundryProject)
     .WithHostStorage(storage)
     .WithEnvironment("ConnectionStrings__Storage", blobs.Resource.ConnectionStringExpression)
     .WithEnvironment("ConnectionStrings__database", database.Resource.ConnectionStringExpression)
     .WithEnvironment("Database__DatabaseName", database.Resource.DatabaseName)
+    .WithEnvironment("Foundry__Endpoint", foundryProject.Resource.UriExpression)
+    .WithEnvironment("Foundry__Deployment", luna.Resource.DeploymentName)
     .WithEnvironment("Global__Environment", environmentName)
     .WithEnvironment("OTEL_EXPORTER_OTLP_ENDPOINT", dashboardOtlpEndpoint)
     .WithEnvironment("OTEL_EXPORTER_OTLP_PROTOCOL", otlpProtocol)
