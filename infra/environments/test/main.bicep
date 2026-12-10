@@ -170,7 +170,7 @@ module api '../../modules/functionApp.bicep' = {
       }
       {
         name: 'Foundry__ApiKey'
-        value: '@Microsoft.KeyVault(SecretUri=${vault.outputs.uri}secrets/foundry-api-key/)'
+        value: '@Microsoft.KeyVault(SecretUri=${vault.outputs.uri}secrets/foundry-project-api-key/)'
       }
     ])
   }
