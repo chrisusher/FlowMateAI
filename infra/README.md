@@ -2,7 +2,7 @@
 
 The resource-group-scoped template uses an existing Cosmos DB for NoSQL account and creates the specified database and the application's containers. Choose a separate database for Test if data isolation is required. The Cosmos account resource group defaults to `Shared-Resources`; set `cosmosResourceGroup` if it is elsewhere in the same subscription. The deploying principal needs permission to create databases and containers there.
 
-Deploy to a new resource group (replace the example values, and select a region with Flex Consumption and GPT-6 Luna and Foundry GlobalStandard quota):
+Deploy to a new resource group (replace the example values, and select a region with Flex Consumption and GPT-5.6 Luna and Foundry GlobalStandard quota):
 
 ```sh
 az group create --name <new-resource-group> --location <region>

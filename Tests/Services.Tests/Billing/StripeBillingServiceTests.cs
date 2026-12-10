@@ -581,7 +581,7 @@ public sealed class StripeBillingServiceTests
 
         var configuration = new ConfigurationBuilder().AddInMemoryCollection(new Dictionary<string, string?>
         {
-            ["Foundry:Endpoint"] = "https://foundry.example.test/api/projects/flowmate",
+            ["Foundry:Endpoint"] = "https://foundry.example.test/api/projects/flowmate?api-version=2025-11-15",
             ["Foundry:Deployment"] = "coach",
             ["Foundry:ApiKey"] = "placeholder"
         }).Build();
@@ -602,7 +602,7 @@ public sealed class StripeBillingServiceTests
         var handler = new CoachHandler();
         var configuration = new ConfigurationBuilder().AddInMemoryCollection(new Dictionary<string, string?>
         {
-            ["Foundry:Endpoint"] = "https://foundry.example.test/api/projects/flowmate",
+            ["Foundry:Endpoint"] = "https://foundry.example.test/api/projects/flowmate?api-version=2025-11-15",
             ["Foundry:Deployment"] = "coach",
             ["Foundry:ApiKey"] = "placeholder"
         }).Build();
@@ -612,6 +612,7 @@ public sealed class StripeBillingServiceTests
 
         using var request = System.Text.Json.JsonDocument.Parse(handler.RequestBody!);
         Assert.That(handler.RequestUri!.AbsolutePath, Is.EqualTo("/api/projects/flowmate/openai/v1/chat/completions"));
+        Assert.That(handler.RequestUri.Query, Is.Empty);
         Assert.That(handler.ApiKey, Is.EqualTo("placeholder"));
         Assert.That(request.RootElement.GetProperty("model").GetString(), Is.EqualTo("coach"));
         Assert.That(request.RootElement.GetProperty("max_completion_tokens").GetInt32(), Is.EqualTo(500));

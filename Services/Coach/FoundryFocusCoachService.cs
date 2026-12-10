@@ -74,7 +74,13 @@ public sealed class FoundryFocusCoachService(
                 focusMinutesLast30Days = FocusSessionRecord.TotalMinutes(recent)
             };
 
-            var url = $"{endpoint}/openai/v1/chat/completions";
+            var endpointUri = new UriBuilder(endpoint)
+            {
+                Query = string.Empty,
+                Fragment = string.Empty,
+                Path = $"{new Uri(endpoint).AbsolutePath.TrimEnd('/')}/openai/v1/chat/completions"
+            };
+            var url = endpointUri.Uri;
             using var request = new HttpRequestMessage(HttpMethod.Post, url);
             request.Headers.TryAddWithoutValidation("api-key", key);
 

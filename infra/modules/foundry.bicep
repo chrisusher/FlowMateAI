@@ -3,8 +3,8 @@ param location string
 
 param projectName string = 'flowmate'
 param deploymentName string
-param modelName string = 'gpt-6-luna'
-param modelVersion string = '2026-09-22'
+param modelName string = 'gpt-5.6-luna'
+param modelVersion string = '2026-07-09'
 param modelFormat string = 'OpenAI'
 param deploymentSku string = 'GlobalStandard'
 
