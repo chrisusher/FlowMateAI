@@ -1,0 +1,18 @@
+// Run in Log Analytics. An empty result means every case passed.
+let source = datatable(AppRoleName:string, ResultCode:string, Success:bool, Expected:bool)
+[
+    'api', '200', true, true,
+    'api', '200', false, false,
+    'api', '400', true, false,
+    'api', '409', true, false,
+    'api', '429', true, false,
+    'mcp', '500', true, false,
+    'mcp', '503', true, false,
+    'mcp', '599', false, false,
+    'mcp', '600', true, true,
+    'api', 'unknown', true, true,
+    'other', '503', true, true
+];
+source
+| extend Success = iff(AppRoleName in ('api', 'mcp') and toint(ResultCode) >= 400 and toint(ResultCode) < 600, false, Success)
+| where Success != Expected

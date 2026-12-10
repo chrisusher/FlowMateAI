@@ -23,7 +23,6 @@ public sealed class FoundryFocusCoachService(
         var endpoint = configuration["Foundry:Endpoint"]?.TrimEnd('/');
         var deployment = configuration["Foundry:Deployment"];
         var key = configuration["Foundry:ApiKey"];
-        var apiVersion = configuration["Foundry:ApiVersion"] ?? "2024-10-21";
 
         if (string.IsNullOrWhiteSpace(endpoint) || string.IsNullOrWhiteSpace(deployment) || string.IsNullOrWhiteSpace(key))
         {
@@ -75,7 +74,7 @@ public sealed class FoundryFocusCoachService(
                 focusMinutesLast30Days = FocusSessionRecord.TotalMinutes(recent)
             };
 
-            var url = $"{endpoint}/openai/deployments/{Uri.EscapeDataString(deployment)}/chat/completions?api-version={Uri.EscapeDataString(apiVersion)}";
+            var url = $"{endpoint}/openai/v1/chat/completions";
             using var request = new HttpRequestMessage(HttpMethod.Post, url);
             request.Headers.TryAddWithoutValidation("api-key", key);
 
@@ -105,6 +104,7 @@ public sealed class FoundryFocusCoachService(
 
             var completionRequest = new
             {
+                model = deployment,
                 reasoning_effort = "none",
                 max_completion_tokens = 500,
                 messages

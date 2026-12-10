@@ -18,6 +18,8 @@ param auth0Authority string
 param auth0Audience string
 
 param foundryDeployment string = 'coach'
+@minValue(1)
+param foundryCapacity int = 1
 
 var suffix = uniqueString(resourceGroup().id)
 var baseName = '${prefix}-${suffix}'
@@ -60,9 +62,10 @@ module monitoring '../../modules/monitoring.bicep' = {
 module foundry '../../modules/foundry.bicep' = {
   name: 'foundry'
   params: {
-    name: '${baseName}-ai'
+    name: '${baseName}-foundry'
     location: location
     deploymentName: foundryDeployment
+    capacity: foundryCapacity
   }
 }
 

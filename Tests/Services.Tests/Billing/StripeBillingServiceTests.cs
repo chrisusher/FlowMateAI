@@ -581,7 +581,7 @@ public sealed class StripeBillingServiceTests
 
         var configuration = new ConfigurationBuilder().AddInMemoryCollection(new Dictionary<string, string?>
         {
-            ["Foundry:Endpoint"] = "https://foundry.example.test",
+            ["Foundry:Endpoint"] = "https://foundry.example.test/api/projects/flowmate",
             ["Foundry:Deployment"] = "coach",
             ["Foundry:ApiKey"] = "placeholder"
         }).Build();
@@ -602,7 +602,7 @@ public sealed class StripeBillingServiceTests
         var handler = new CoachHandler();
         var configuration = new ConfigurationBuilder().AddInMemoryCollection(new Dictionary<string, string?>
         {
-            ["Foundry:Endpoint"] = "https://foundry.example.test",
+            ["Foundry:Endpoint"] = "https://foundry.example.test/api/projects/flowmate",
             ["Foundry:Deployment"] = "coach",
             ["Foundry:ApiKey"] = "placeholder"
         }).Build();
@@ -611,6 +611,9 @@ public sealed class StripeBillingServiceTests
         var answer = await coach.AskAsync("user", "Help me choose a task.", []);
 
         using var request = System.Text.Json.JsonDocument.Parse(handler.RequestBody!);
+        Assert.That(handler.RequestUri!.AbsolutePath, Is.EqualTo("/api/projects/flowmate/openai/v1/chat/completions"));
+        Assert.That(handler.ApiKey, Is.EqualTo("placeholder"));
+        Assert.That(request.RootElement.GetProperty("model").GetString(), Is.EqualTo("coach"));
         Assert.That(request.RootElement.GetProperty("max_completion_tokens").GetInt32(), Is.EqualTo(500));
         Assert.That(request.RootElement.GetProperty("reasoning_effort").GetString(), Is.EqualTo("none"));
         Assert.That(request.RootElement.TryGetProperty("max_tokens", out _), Is.False);
@@ -621,9 +624,13 @@ public sealed class StripeBillingServiceTests
     private sealed class CoachHandler : HttpMessageHandler
     {
         public string? RequestBody { get; private set; }
+        public Uri? RequestUri { get; private set; }
+        public string? ApiKey { get; private set; }
 
         protected override async Task<HttpResponseMessage> SendAsync(HttpRequestMessage request, CancellationToken cancellationToken)
         {
+            RequestUri = request.RequestUri;
+            ApiKey = request.Headers.GetValues("api-key").Single();
             RequestBody = await request.Content!.ReadAsStringAsync(cancellationToken);
 
             return new HttpResponseMessage(System.Net.HttpStatusCode.OK)
