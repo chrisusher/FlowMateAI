@@ -254,4 +254,81 @@ public sealed class TodayComponentTests : WorkspaceComponentTest
         cut.Find(".text-button").Click();
         Assert.That(Navigation.Uri, Does.EndWith("/reports"));
     }
+
+    [Test]
+    public void TodayProjectsCard_ActiveProjectsWithTiesAndArchivedFocus_RanksTopThreeStably()
+    {
+        var second = new ProjectRecord
+        {
+            Id = "second",
+            Name = "Second"
+        };
+        var third = new ProjectRecord
+        {
+            Id = "third",
+            Name = "Third"
+        };
+        var highest = new ProjectRecord
+        {
+            Id = "highest",
+            Name = "Highest"
+        };
+        var archived = new ProjectRecord
+        {
+            Id = "archived",
+            Name = "Archived",
+            IsArchived = true
+        };
+        Store.Data.Projects.AddRange([second, third, highest, archived]);
+        AddSession(10);
+        var now = DateTimeOffset.UtcNow;
+
+        foreach (var (project, minutes) in new[] { (second, 10), (highest, 30), (archived, 60) })
+        {
+            Store.Data.Sessions.Add(new()
+            {
+                ProjectId = project.Id,
+                StartedAt = now,
+                EndedAt = now.AddMinutes(minutes),
+                FocusMinutes = minutes
+            });
+        }
+
+        var cut = Render<TodayProjectsCard>();
+
+        Assert.That(cut.FindAll(".project-meter-name").Select(Content), Is.EqualTo(new[] { "Highest", "Personal", "Second" }));
+        Assert.That(cut.FindAll(".project-meter-row strong").Select(Content), Is.EqualTo(new[] { "30m", "10m", "10m" }));
+    }
+
+    [Test]
+    public void TodayProjectsCard_ZeroTotalsAndWorkspaceMidnight_PreservesOrderAndUsesLocalDate()
+    {
+        Store.Data.TimeZone = "Pacific/Auckland";
+        var zone = TimeZoneInfo.FindSystemTimeZoneById(Store.Data.TimeZone);
+        var localToday = TimeZoneInfo.ConvertTime(DateTimeOffset.UtcNow, zone).Date;
+        var midnight = new DateTimeOffset(TimeZoneInfo.ConvertTimeToUtc(localToday, zone), TimeSpan.Zero);
+        Store.Data.Projects.AddRange([
+            new ProjectRecord
+            {
+                Id = "second",
+                Name = "Second"
+            },
+            new ProjectRecord
+            {
+                Id = "third",
+                Name = "Third"
+            },
+            new ProjectRecord
+            {
+                Id = "fourth",
+                Name = "Fourth"
+            }
+        ]);
+        AddSession(30, midnight.AddMinutes(-30));
+
+        var cut = Render<TodayProjectsCard>();
+
+        Assert.That(cut.FindAll(".project-meter-name").Select(Content), Is.EqualTo(new[] { "Personal", "Second", "Third" }));
+        Assert.That(cut.FindAll(".project-meter-row strong").Select(Content), Is.EqualTo(new[] { "0m", "0m", "0m" }));
+    }
 }
