@@ -9,9 +9,14 @@
         </div>
         <button class="text-button" @onclick='() => Go("reports")'>Report &rarr;</button>
     </div>
-    @foreach (var project in Store.Data.Projects.Where(project => !project.IsArchived).Take(3))
+    @foreach (var entry in Store.Data.Projects
+        .Where(project => !project.IsArchived)
+        .Select(project => (Project: project, Minutes: Stats.ProjectTodayMinutes(project.Id)))
+        .OrderByDescending(entry => entry.Minutes)
+        .Take(3))
     {
-        var mins = Stats.ProjectTodayMinutes(project.Id);
+        var project = entry.Project;
+        var mins = entry.Minutes;
         <div class="project-meter-row">
             <span class="project-color" style="background:@project.Color"></span>
             <span class="project-meter-name">@project.Name</span>
